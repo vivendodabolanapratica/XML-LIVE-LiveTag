@@ -224,7 +224,7 @@ const App: React.FC = () => {
                 </div>
               </div>
               
-              <PossessionCharts stats={report.total} />
+              <PossessionCharts stats={report.total} awayTeamName={report.header.awayTeam} />
 
               {/* Footer */}
               <div className="pt-12 border-t border-slate-100 flex justify-between items-center bg-white">

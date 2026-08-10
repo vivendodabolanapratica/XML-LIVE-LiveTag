@@ -248,31 +248,27 @@ export const parseLiveTagProXML = (xmlString: string): MatchReport => {
     ];
 
     // Check for explicit possession tags
-    let coimbraPoss = periodEvents
-      .filter(e => {
-        const c = norm(e.code);
-        return c.includes("posse") && c.includes("coimbra");
-      })
+    const possessionEvents = periodEvents.filter(e => norm(e.code).includes("posse"));
+
+    let coimbraPoss = possessionEvents
+      .filter(e => norm(e.code).includes("coimbra"))
       .reduce((acc, curr) => acc + Math.max(0, curr.end - curr.start), 0);
 
-    let adversarioPoss = periodEvents
-      .filter(e => {
-        const c = norm(e.code);
-        return c.includes("posse") && (c.includes("adversario") || c.includes("adv"));
-      })
-      .reduce((acc, curr) => acc + Math.max(0, curr.end - curr.start), 0);
-
-    let effectiveTime = periodEvents
-      .filter(e => {
-        const c = norm(e.code);
-        return c.includes("bolaemjogo");
-      })
+    let adversarioPoss = possessionEvents
+      .filter(e => !norm(e.code).includes("coimbra"))
       .reduce((acc, curr) => acc + Math.max(0, curr.end - curr.start), 0);
 
     let explicitOutTime = periodEvents
       .filter(e => {
         const c = norm(e.code);
         return c.includes("bolaforadejogo") || c.includes("bolafora") || (c.includes("fora") && c.includes("jogo"));
+      })
+      .reduce((acc, curr) => acc + Math.max(0, curr.end - curr.start), 0);
+
+    let explicitEffectiveTime = periodEvents
+      .filter(e => {
+        const c = norm(e.code);
+        return c.includes("bolaemjogo");
       })
       .reduce((acc, curr) => acc + Math.max(0, curr.end - curr.start), 0);
 
@@ -290,36 +286,42 @@ export const parseLiveTagProXML = (xmlString: string): MatchReport => {
         totalTime = Math.max(...timestamps) - Math.min(...timestamps);
       }
     }
-    if (totalTime <= 0) totalTime = 2700; // Default 45 mins if not specified
+
+    let effectiveTime = 0;
+    if (coimbraPoss > 0 || adversarioPoss > 0) {
+      effectiveTime = coimbraPoss + adversarioPoss;
+    } else if (explicitEffectiveTime > 0) {
+      effectiveTime = explicitEffectiveTime;
+    }
 
     let outTime = explicitOutTime;
 
-    // Smart fallback or correction for possession and out of play time
-    if (coimbraPoss === 0 && adversarioPoss === 0) {
+    // Smart fallback or correction for possession and out of play time if tags are missing
+    if (coimbraPoss === 0 && adversarioPoss === 0 && effectiveTime === 0) {
       const totalCoimbraActions = indicators.reduce((acc, ind) => acc + ind.coimbra, 0);
       const totalAwayActions = indicators.reduce((acc, ind) => acc + ind.adversario, 0);
       const sumActions = totalCoimbraActions + totalAwayActions;
 
       const coimbraRatio = sumActions > 0 ? totalCoimbraActions / sumActions : 0.5;
 
-      if (effectiveTime > 0) {
-        outTime = Math.max(outTime, totalTime - effectiveTime);
-      } else if (outTime > 0) {
+      if (outTime > 0 && totalTime > outTime) {
         effectiveTime = Math.max(0, totalTime - outTime);
       } else {
+        if (totalTime <= 0) totalTime = 2700;
         effectiveTime = Math.round(totalTime * 0.65); // ~65% effective game time
         outTime = totalTime - effectiveTime;
       }
       coimbraPoss = Math.round(effectiveTime * coimbraRatio);
       adversarioPoss = effectiveTime - coimbraPoss;
     } else {
-      // Possession tags are present
-      if (effectiveTime === 0) {
-        effectiveTime = coimbraPoss + adversarioPoss;
-      }
-      if (outTime === 0) {
+      // Possession tags or effective time tags are present
+      if (outTime === 0 && totalTime > effectiveTime) {
         outTime = Math.max(0, totalTime - effectiveTime);
       }
+    }
+
+    if (totalTime < effectiveTime + outTime) {
+      totalTime = effectiveTime + outTime;
     }
 
     return {

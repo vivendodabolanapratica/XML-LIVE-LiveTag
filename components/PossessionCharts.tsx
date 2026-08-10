@@ -5,9 +5,10 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
 interface PossessionChartsProps {
   stats: PeriodStats;
+  awayTeamName?: string;
 }
 
-const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats }) => {
+const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats, awayTeamName }) => {
   const formatTime = (seconds: number) => {
     const min = Math.floor(seconds / 60);
     const sec = Math.floor(seconds % 60);
@@ -16,11 +17,15 @@ const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats }) => {
 
   const totalEffective = stats.possession.coimbraSeconds + stats.possession.adversarioSeconds;
   const coimbraPerc = totalEffective > 0 ? Math.round((stats.possession.coimbraSeconds / totalEffective) * 100) : 0;
-  const adversarioPerc = totalEffective > 0 ? 100 - coimbraPerc : 0;
+
+  // Total tracked time = effective time + ball out of play time
+  const totalTracked = (stats.possession.effectiveSeconds + stats.possession.outSeconds) || stats.possession.totalSeconds;
+  const effectivePerc = totalTracked > 0 ? ((stats.possession.effectiveSeconds / totalTracked) * 100).toFixed(1) : "0.0";
+  const outPerc = totalTracked > 0 ? ((stats.possession.outSeconds / totalTracked) * 100).toFixed(1) : "0.0";
 
   const possessionData = [
     { name: 'Coimbra', value: stats.possession.coimbraSeconds, color: '#0050FF' },
-    { name: 'Adversário', value: stats.possession.adversarioSeconds, color: '#cbd5e1' }
+    { name: awayTeamName || 'Adversário', value: stats.possession.adversarioSeconds, color: '#cbd5e1' }
   ];
 
   return (
@@ -67,7 +72,7 @@ const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats }) => {
                <span className="text-2xl font-black oswald text-[#020617]">{formatTime(stats.possession.coimbraSeconds)}</span>
             </div>
             <div className="flex flex-col border-l-3 border-slate-300 pl-5">
-               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ADVERSÁRIO</span>
+               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{awayTeamName || "ADVERSÁRIO"}</span>
                <span className="text-2xl font-black oswald text-slate-600">{formatTime(stats.possession.adversarioSeconds)}</span>
             </div>
           </div>
@@ -82,12 +87,12 @@ const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats }) => {
                       <span className="text-[12px] font-black uppercase text-slate-400 tracking-widest">Tempo Efetivo</span>
                       <span className="text-xl font-black oswald text-blue-600">{formatTime(stats.possession.effectiveSeconds)}</span>
                    </div>
-                   <span className="text-[10px] font-bold text-slate-400">{( (stats.possession.effectiveSeconds / stats.possession.totalSeconds) * 100 ).toFixed(1)}%</span>
+                   <span className="text-[10px] font-bold text-slate-400">{effectivePerc}%</span>
                 </div>
                 <div className="h-1.5 bg-slate-100 overflow-hidden relative">
                    <div 
                     className="h-full bg-blue-600 transition-all duration-1000" 
-                    style={{ width: `${(stats.possession.effectiveSeconds / stats.possession.totalSeconds) * 100}%` }}
+                    style={{ width: `${effectivePerc}%` }}
                    ></div>
                 </div>
              </div>
@@ -98,12 +103,12 @@ const PossessionCharts: React.FC<PossessionChartsProps> = ({ stats }) => {
                       <span className="text-[12px] font-black uppercase text-slate-400 tracking-widest">Bola fora de jogo</span>
                       <span className="text-xl font-black oswald text-slate-600">{formatTime(stats.possession.outSeconds)}</span>
                    </div>
-                   <span className="text-[10px] font-bold text-slate-400">{( (stats.possession.outSeconds / stats.possession.totalSeconds) * 100 ).toFixed(1)}%</span>
+                   <span className="text-[10px] font-bold text-slate-400">{outPerc}%</span>
                 </div>
                 <div className="h-1.5 bg-slate-100 overflow-hidden relative">
                    <div 
                     className="h-full bg-slate-300 transition-all duration-1000" 
-                    style={{ width: `${(stats.possession.outSeconds / stats.possession.totalSeconds) * 100}%` }}
+                    style={{ width: `${outPerc}%` }}
                    ></div>
                 </div>
              </div>
