@@ -1,5 +1,5 @@
 {
-  "name": "copy-of-copy-of-copy-of-football-performance-analyzer---live-tag-pro",
+  "name": "leitor-de-xml---live-tag-pro---com-pdf",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,7 +11,9 @@
   "dependencies": {
     "recharts": "^3.6.0",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "html2canvas": "1.4.1",
+    "jspdf": "2.5.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
